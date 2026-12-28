@@ -1,7 +1,7 @@
 /**
  * SyncMarks
  *
- * @version 2.2.5
+ * @version 2.2.6
  * @author Offerel
  * @copyright Copyright (c) 2026, Offerel
  * @license GNU General Public License, version 3
@@ -587,7 +587,8 @@ document.addEventListener("DOMContentLoaded",function() {
 					data.enckey = document.getElementById('enckey').value;
 					data.expireDays = document.getElementById('expireDays').value;
 					data.backup = Number(document.getElementById('backup').checked);
-					data.selfreg = Number(document.getElementById('expireDays').checked);
+					data.selfreg = Number(document.getElementById('selfreg').checked);
+					data.authelia = Number(document.getElementById('authelia').checked);
 
 					sendRequest(saveSettings, JSON.stringify(data));
 				} else {

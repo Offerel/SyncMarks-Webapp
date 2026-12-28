@@ -1,4 +1,7 @@
 # ChangeLog
+## 2.2.6
+- Fixed security advisori authentication bypass found by https://github.com/ucsurf
+
 ## 2.2.5
 - Removed useless trigger from SQL
 - Removed dead code

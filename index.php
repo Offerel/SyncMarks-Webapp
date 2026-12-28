@@ -2,7 +2,7 @@
 /**
  * SyncMarks
  *
- * @version 2.2.5
+ * @version 2.2.6
  * @author Offerel
  * @copyright Copyright (c) 2026, Offerel
  * @license GNU General Public License, version 3
@@ -684,7 +684,8 @@ function init() {
 		'expireDays'=> (!isset($expireDays)) ? 7:$expireDays,
 		'version'	=> $version,
 		'backup'	=> (!isset($backup)) ? 0:$backup,
-		'selfreg'	=> (!isset($selfreg)) ? 0:$selfreg
+		'selfreg'	=> (!isset($selfreg)) ? 0:$selfreg,
+		'authelia'	=> (!isset($authelia)) ? 0:$authelia
 	];
 
 	return $config;
@@ -3064,6 +3065,11 @@ function loginBasicAuth() {
 }
 
 function loginAuthelia() {
+	if((int)(CONFIG['authelia'] ?? 0) !== 1) {
+		e_log(2, "Authelia login disabled");
+		return false;
+	}
+
 	e_log(8, "Try Authelia login");
 	$user = $_SERVER['HTTP_X_SYNCMARKS_USER'] ?? '';
 
@@ -3082,9 +3088,14 @@ function loginAuthelia() {
 		e_log(2, "Authelia user not found: ".$user);
 		return false;
 	}
-
-	$_SESSION['sauth'] = $udata[0]['userName'];
-	getUserdata($_SESSION['sauth']);
+	
+	$userData = getUserdata($udata[0]['userName']);
+	if(empty($userData)) {
+		e_log(2, "Authelia user data unavailable");
+		return false;
+	}
+	
+	$_SESSION['sauth'] = $userData['userName'];
 
 	e_log(8, "Authelia login successful");
 	$_SESSION['auth_method'] = 'authelia';
@@ -3168,8 +3179,8 @@ function loginForm() {
 	global $htmlFooter, $lang;
 	e_log(8,'Using Loginform');
 	echo htmlHeader();
-
-	if(CONFIG['selfreg'] !== false) {
+	
+	if((int)CONFIG['selfreg'] === 1) {
 		$sr_button = "<button name='newacc' id='newacc' value='newacc'>Sign up</button>";
 		$sr_div = "<div id='newaccbody'><input type='email' id='nacc_mail' autocomplete='username' name='nacc_mail' placeholder='".$lang->messages->mail."'><button name='nacc_signup' disabled='true' id='nacc_signup' value='nacc_signup'>Sign up</button></div>";
 	} else {
@@ -3214,7 +3225,7 @@ function checkLogin2() {
 	e_log(8,"Check login");
 	$isBasicAuthRequest = count($_GET) > 0 || count($_POST) > 0;
 	$isLoggedIn = isset($_SESSION['sauth']) && strlen($_SESSION['sauth']) > 0;
-	$isAuthelia = isset($_SERVER['HTTP_X_SYNCMARKS_USER']) && strlen($_SERVER['HTTP_X_SYNCMARKS_USER']) > 0;
+	$isAuthelia = (int)(CONFIG['authelia'] ?? 0) === 1 && !empty($_SERVER['HTTP_X_SYNCMARKS_USER']);
 
 	if($isLoggedIn) {
 		e_log(8,"Already logged in");
@@ -3222,7 +3233,11 @@ function checkLogin2() {
 	} elseif($isBasicAuthRequest) {
 		loginBasicAuth();
 	} elseif($isAuthelia) {
-		loginAuthelia();
+		if(!loginAuthelia()) {
+			e_log(2, "Authelia login failed");
+			loginForm();
+			return false;
+		}
 	} elseif(isset($_COOKIE['syncmarks'])) {
 		loginCookie();
 	} else {
@@ -3690,7 +3705,10 @@ function checkInstall() {
 	<input type='hidden' name='enckey' id='enckey' value='".unique_code(16)."'>
 	<label for='expireDays'>".$lang->messages->expire."</label><input type='text' name='expireDays' id='expireDays' value='7' placeholder='".$lang->messages->futDays."' title='".$lang->messages->futDays."' required>
 	<label for='backup'>Backup</label><input type='checkbox' name='backup' id='backup' value='0' title='Backup' required>
-	<label for='selfreg'>Allow Register</label><input type='checkbox' name='selfreg' id='selfreg' value='0' title='Allow Register' required>
+	<input type='hidden' name='selfreg' value='0'>
+	<label for='selfreg'>Allow Register</label><input type='checkbox' name='selfreg' id='selfreg' value='1' title='Allow Register'>
+	<input type='hidden' name='authelia' value='0'>
+	<label for='authelia'>Use Authelia</label><input type='checkbox' name='authelia' id='authelia' value='1' title='Use Authelia'>
 	<button id='nextSettings' class='next'>".$lang->actions->save."</button>
 	</div>";
 
